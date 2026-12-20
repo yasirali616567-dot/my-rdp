@@ -1,0 +1,37 @@
+name: Windows RDP (Chrome)
+
+on:
+  workflow_dispatch:
+    inputs:
+      crd_command:
+        description: 'Chrome Remote Desktop Windows PowerShell Command'
+        required: true
+      pin:
+        description: '6-digit PIN (e.g. 123456)'
+        required: true
+        default: '123456'
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 360
+
+    steps:
+    - name: Install Chrome Remote Desktop
+      run: |
+        Invoke-WebRequest -Uri "https://dl.google.com/edgedl/chrome-remote-desktop/chromeremotedesktophost.msi" -OutFile "crd.msi"
+        Start-Process msiexec.exe -ArgumentList "/i crd.msi /quiet /norestart" -Wait
+        Start-Sleep -Seconds 10
+
+    - name: Configure Chrome Remote Desktop
+      env:
+        CRD_CMD: ${{ inputs.crd_command }}
+        CRD_PIN: ${{ inputs.pin }}
+      run: |
+        $fullCmd = "$env:CRD_CMD --pin=$env:CRD_PIN"
+        Invoke-Expression $fullCmd
+
+    - name: Keep RDP Alive
+      run: |
+        Write-Host "RDP READY! Open https://remotedesktop.google.com/access in your browser."
+        Start-Sleep -Seconds 21600
